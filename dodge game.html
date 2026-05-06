@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dodge Game</title>
+<style>
+  body {
+    margin: 0;
+    background: #0d1117;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+  canvas {
+    background: #161b22;
+    border: 2px solid #30363d;
+    border-radius: 8px;
+    box-shadow: 0 0 20px rgba(88, 166, 255, 0.3);
+  }
+  #info {
+    margin-top: 12px;
+    font-size: 18px;
+  }
+  #restart {
+    margin-top: 8px;
+    padding: 8px 16px;
+    background: #238636;
+    border: none;
+    color: #fff;
+    font-size: 16px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  #restart:hover { background: #2ea043; }
+</style>
+</head>
+<body>
+<canvas id="game" width="360" height="600"></canvas>
+<div id="info">Score: 0</div>
+<button id="restart">Restart</button>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const info = document.getElementById('info');
+const restartBtn = document.getElementById('restart');
+
+let player, blocks, score, gameOver, gameLoop, speed;
+
+function init() {
+  player = {x: 160, y: 540, w: 30, h: 30};
+  blocks = [];
+  score = 0;
+  speed = 2;
+  gameOver = false;
+  info.textContent = `Score: ${score}`;
+  clearInterval(gameLoop);
+  gameLoop = setInterval(update, 1000/60);
+}
+
+function spawnBlock() {
+  const w = 40;
+  const x = Math.random() * (canvas.width - w);
+  blocks.push({x, y: -w, w, h: w});
+}
+
+function update() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw player
+  ctx.fillStyle = '#58a6ff';
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+
+  // Spawn blocks
+  if (Math.random() < 0.03) spawnBlock();
+
+  // Update blocks
+  ctx.fillStyle = '#f85149';
+  blocks.forEach((b, i) => {
+    b.y += speed;
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+
+    // Collision check
+    if (b.x < player.x + player.w &&
+        b.x + b.w > player.x &&
+        b.y < player.y + player.h &&
+        b.y + b.h > player.y) {
+      endGame();
+    }
+
+    // Remove off-screen blocks
+    if (b.y > canvas.height) {
+      blocks.splice(i, 1);
+      score++;
+      info.textContent = `Score: ${score}`;
+      if (score % 5 === 0) speed += 0.3; // increase difficulty
+    }
+  });
+}
+
+function endGame() {
+  gameOver = true;
+  clearInterval(gameLoop);
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#fff';
+  ctx.font = '28px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('Game Over', canvas.width/2, canvas.height/2);
+  ctx.font = '20px Arial';
+  ctx.fillText(`Final Score: ${score}`, canvas.width/2, canvas.height/2 + 35);
+}
+
+// Controls
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft' && player.x > 0) player.x -= 20;
+  if (e.key === 'ArrowRight' && player.x < canvas.width - player.w) player.x += 20;
+});
+
+// Touch controls for mobile
+let touchX = null;
+canvas.addEventListener('touchstart', e => touchX = e.touches[0].clientX);
+canvas.addEventListener('touchmove', e => {
+  if (!touchX) return;
+  let diff = e.touches[0].clientX - touchX;
+  player.x += diff * 0.5;
+  player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+  touchX = e.touches[0].clientX;
+});
+canvas.addEventListener('touchend', () => touchX = null);
+
+restartBtn.addEventListener('click', init);
+
+init();
+</script>
+</body>
+</html>
